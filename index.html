@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>李東記肉骨茶訂購</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 自訂捲軸樣式 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+        
+        /* Modal 隱藏與顯示動畫 */
+        .modal-enter { opacity: 0; transform: scale(0.95); transition: all 0.2s ease-out; }
+        .modal-enter-active { opacity: 1; transform: scale(1); }
+        .modal-exit { opacity: 1; transform: scale(1); transition: all 0.2s ease-in; }
+        .modal-exit-active { opacity: 0; transform: scale(0.95); pointer-events: none; }
+        
+        .toast-enter { opacity: 0; transform: translateY(100%); transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+        .toast-enter-active { opacity: 1; transform: translateY(0); }
+        .toast-exit { opacity: 1; transform: translateY(0); transition: all 0.3s ease-in; }
+        .toast-exit-active { opacity: 0; transform: translateY(100%); }
+        
+        /* 粗線條點擊特效 */
+        .brutal-btn:active { transform: translate(4px, 4px); box-shadow: 0px 0px 0px 0px rgba(0,0,0,1); }
+        
+        /* 響應式表格設計 (手機版轉換為卡片) */
+        @media (max-width: 767px) {
+            .responsive-table, .responsive-table thead, .responsive-table tbody, .responsive-table th, .responsive-table td, .responsive-table tr { display: block; }
+            .responsive-table thead tr { position: absolute; top: -9999px; left: -9999px; }
+            .responsive-table tr { border: 4px solid black; border-radius: 0.75rem; background-color: white; margin-bottom: 1rem; padding: 0.5rem; box-shadow: 4px 4px 0 0 rgba(0,0,0,1); }
+            .responsive-table td { border: none; border-bottom: 2px dashed #cbd5e1; position: relative; padding: 0.75rem 0.5rem 0.75rem 30%; text-align: right; min-height: 3.5rem; display: flex; align-items: center; justify-content: flex-end; }
+            .responsive-table td:last-child { border-bottom: none; }
+            .responsive-table td::before { content: attr(data-label); position: absolute; left: 0.5rem; top: 50%; transform: translateY(-50%); font-weight: 900; color: #000; text-align: left; }
+            .empty-msg td { padding-left: 0.5rem !important; justify-content: center !important; }
+            .empty-msg td::before { display: none; }
+        }
+    </style>
+</head>
+<body class="bg-[#fff8f0] text-slate-900 font-sans min-h-screen">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-[#ffde59] border-b-4 border-black sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+            <h1 class="text-lg sm:text-xl md:text-2xl font-black text-black flex items-center gap-1 sm:gap-2 tracking-wide">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 sm:h-8 sm:w-8 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                李東記肉骨茶訂購
+            </h1>
+            <button id="viewOrdersBtn" class="brutal-btn bg-white border-2 sm:border-4 border-black shadow-[2px_2px_0_0_rgba(0,0,0,1)] sm:shadow-[4px_4px_0_0_rgba(0,0,0,1)] text-black px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-base font-bold transition-all flex items-center gap-1 sm:gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                </svg>
+                檢視訂單 (<span id="headerOrderCount">0</span>)
+            </button>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-2xl border-4 border-black shadow-[8px_8px_0_0_rgba(0,0,0,1)] p-6 md:p-8">
+            <h2 id="formTitle" class="text-3xl font-black mb-6 text-center border-b-4 border-black pb-4">新增訂單</h2>
+            
+            <form id="orderForm" class="space-y-5">
+                <input type="hidden" id="editOrderId" value="">
+                
+                <!-- 姓名 -->
+                <div>
+                    <label for="userName" class="block text-base font-bold text-black mb-2">訂購人姓名 <span class="text-red-500">*</span></label>
+                    <input type="text" id="userName" required placeholder="請輸入您的姓名" 
+                        class="w-full px-4 py-3 rounded-xl border-4 border-black bg-[#fff5eb] focus:bg-white focus:outline-none transition-all font-bold text-base">
+                </div>
+
+                <!-- 餐點選擇 -->
+                <div>
+                    <label for="menuItem" class="block text-base font-bold text-black mb-2">餐點項目 <span class="text-red-500">*</span></label>
+                    <select id="menuItem" required 
+                        class="w-full px-4 py-3 rounded-xl border-4 border-black bg-[#fff5eb] focus:bg-white focus:outline-none transition-all font-bold cursor-pointer text-base">
+                        <option value="" disabled selected>請選擇餐點...</option>
+                        <!-- 選項由 JS 動態產生 -->
+                    </select>
+                </div>
+
+                <!-- 條件式：主食選擇 -->
+                <div id="carbSection" class="hidden animate-[fadeIn_0.3s_ease-out]">
+                    <label class="block text-base font-bold text-black mb-2">主食選擇 <span class="text-red-500">*</span></label>
+                    <div class="grid grid-cols-3 sm:grid-cols-5 gap-3">
+                        <!-- 選項由 JS 產生 -->
+                    </div>
+                    <input type="hidden" id="selectedCarb" value="" required>
+                </div>
+
+                <!-- 條件式：加蛋選項 -->
+                <div id="eggSection" class="hidden animate-[fadeIn_0.3s_ease-out]">
+                    <label class="flex items-center p-4 border-4 border-black bg-white rounded-xl cursor-pointer hover:bg-[#fff5eb] transition-colors brutal-btn shadow-[4px_4px_0_0_rgba(0,0,0,1)]">
+                        <input type="checkbox" id="addEgg" class="w-6 h-6 border-4 border-black rounded-md accent-[#ff914d] focus:ring-0">
+                        <span class="ml-3 text-black font-black text-lg">加蛋 (+5元)</span>
+                    </label>
+                </div>
+
+                <!-- 數量與小計 -->
+                <div class="flex gap-4 items-end bg-[#ffde59] p-5 rounded-xl border-4 border-black shadow-[4px_4px_0_0_rgba(0,0,0,1)]">
+                    <div class="w-1/2">
+                        <label for="quantity" class="block text-base font-black text-black mb-2">數量 <span class="text-red-500">*</span></label>
+                        <input type="number" id="quantity" min="1" value="1" required 
+                            class="w-full px-4 py-2.5 rounded-xl border-4 border-black bg-white focus:outline-none font-bold text-lg text-center">
+                    </div>
+                    <div class="w-1/2 text-right">
+                        <div class="text-sm font-black text-black mb-1">小計金額</div>
+                        <div class="text-3xl font-black text-black" id="totalPriceDisplay">$0</div>
+                    </div>
+                </div>
+
+                <!-- 按鈕區 -->
+                <div class="pt-4 flex gap-4">
+                    <button type="button" id="cancelEditBtn" class="hidden brutal-btn flex-1 bg-white border-4 border-black text-black py-3 rounded-xl font-black text-xl shadow-[4px_4px_0_0_rgba(0,0,0,1)] transition-all">
+                        取消修改
+                    </button>
+                    <button type="submit" id="submitBtn" class="brutal-btn flex-1 bg-[#ff914d] border-4 border-black text-black py-3 rounded-xl font-black text-xl shadow-[4px_4px_0_0_rgba(0,0,0,1)] transition-all">
+                        送出訂單
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- 訂單檢視 Modal (覆蓋全層) -->
+    <div id="ordersModal" class="fixed inset-0 z-50 hidden">
+        <!-- 背景遮罩 -->
+        <div id="modalBackdrop" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm cursor-pointer"></div>
+        
+        <!-- Modal 內容 -->
+        <div class="absolute inset-0 sm:inset-4 md:inset-10 lg:inset-y-10 lg:inset-x-32 bg-[#fff8f0] border-0 sm:border-4 border-black rounded-none sm:rounded-2xl shadow-none sm:shadow-[12px_12px_0_0_rgba(0,0,0,1)] flex flex-col modal-enter" id="ordersModalContent">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between p-3 sm:p-4 md:p-6 border-b-4 border-black bg-[#ffde59] sm:rounded-t-xl">
+                <h3 class="text-xl sm:text-2xl md:text-3xl font-black text-black flex items-center gap-2">
+                    訂單總覽
+                </h3>
+                <div class="flex items-center gap-2 md:gap-4">
+                    <button id="exportCsvBtn" class="brutal-btn bg-[#00d084] border-2 sm:border-4 border-black text-black px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-black shadow-[2px_2px_0_0_rgba(0,0,0,1)] sm:shadow-[4px_4px_0_0_rgba(0,0,0,1)] transition-all flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span class="hidden md:inline">匯出 CSV</span>
+                    </button>
+                    <button id="closeModalBtn" class="brutal-btn bg-white border-2 sm:border-4 border-black text-black p-2 rounded-xl shadow-[2px_2px_0_0_rgba(0,0,0,1)] sm:shadow-[4px_4px_0_0_rgba(0,0,0,1)] transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Body (Table) -->
+            <div class="flex-1 overflow-auto p-2 sm:p-4 md:p-6">
+                <div class="bg-transparent md:bg-white md:rounded-xl md:border-4 border-black overflow-hidden md:shadow-[8px_8px_0_0_rgba(0,0,0,1)]">
+                    <div class="overflow-x-hidden md:overflow-x-auto">
+                        <table class="w-full text-left border-collapse responsive-table">
+                            <thead>
+                                <tr class="bg-slate-200 text-black text-base uppercase tracking-wider border-b-4 border-black hidden md:table-row">
+                                    <th class="p-4 font-black border-r-4 border-black">訂購人</th>
+                                    <th class="p-4 font-black border-r-4 border-black">餐點內容</th>
+                                    <th class="p-4 font-black border-r-4 border-black text-center">單價</th>
+                                    <th class="p-4 font-black border-r-4 border-black text-center">數量</th>
+                                    <th class="p-4 font-black border-r-4 border-black text-right">小計</th>
+                                    <th class="p-4 font-black text-center w-32">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody" class="divide-y-4 divide-black">
+                                <!-- 訂單資料由此動態載入 -->
+                                <tr class="empty-msg"><td colspan="6" class="p-8 text-center text-black font-bold border-none !justify-center !pl-0" data-label="">載入中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer (醒目總金額) -->
+            <div class="p-3 sm:p-4 md:p-6 border-t-4 border-black bg-white sm:rounded-b-xl flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4">
+                <div class="text-black font-bold text-sm sm:text-lg border-2 border-black px-4 py-2 rounded-xl bg-slate-100 shadow-[2px_2px_0_0_rgba(0,0,0,1)] w-full sm:w-auto text-center">
+                    總共 <span id="footerOrderCount" class="font-black text-lg sm:text-xl">0</span> 份餐點
+                </div>
+                <div class="text-lg sm:text-xl md:text-2xl font-black bg-[#ffde59] border-4 border-black px-4 sm:px-6 py-2 sm:py-3 rounded-xl shadow-[4px_4px_0_0_rgba(0,0,0,1)] flex items-center justify-between w-full sm:w-auto">
+                    <span>總計金額：</span><span id="grandTotalDisplay" class="text-2xl sm:text-3xl md:text-4xl text-black ml-2 sm:ml-4">$0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂 Toast 提示元件 -->
+    <div id="toastContainer" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-[100] hidden">
+        <div id="toastContent" class="bg-slate-800 text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-3">
+            <svg id="toastIconSuccess" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-400 hidden" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+            </svg>
+            <svg id="toastIconError" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-400 hidden" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+            </svg>
+            <span id="toastMessage" class="font-medium">訊息</span>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & 應用邏輯 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 菜單資料設定 ---
+        const menuData = [
+            { id: 'm1', group: '招牌系列', name: '豬腳肉(全肉)', basePrice: 75, hasCarb: true, canAddEgg: true },
+            { id: 'm2', group: '招牌系列', name: '豬心(綜合)', basePrice: 75, hasCarb: true, canAddEgg: true },
+            { id: 'r1', group: '塊狀肋排系列', name: '綜合', basePrice: 85, hasCarb: true, canAddEgg: true },
+            { id: 'r2', group: '塊狀肋排系列', name: '全肉', basePrice: 85, hasCarb: true, canAddEgg: true },
+            { id: 'p1', group: '頂級系列(肋排+小松板)', name: '綜合', basePrice: 140, hasCarb: true, canAddEgg: true },
+            { id: 'p2', group: '頂級系列(肋排+小松板)', name: '全肉', basePrice: 140, hasCarb: true, canAddEgg: true },
+            { id: 'n1', group: '湯麵系列(料少)', name: '綜合', basePrice: 60, hasCarb: true, canAddEgg: true },
+            { id: 'n2', group: '湯麵系列(料少)', name: '全肉', basePrice: 60, hasCarb: true, canAddEgg: true },
+            { id: 's1', group: '單品', name: '豬腳飯', basePrice: 70, hasCarb: false, canAddEgg: true },
+            { id: 's2', group: '單品', name: '小松板飯', basePrice: 65, hasCarb: false, canAddEgg: true },
+            { id: 's3', group: '單品', name: '乾麵', basePrice: 35, hasCarb: false, canAddEgg: true },
+            { id: 's4', group: '單品', name: '乾河粉', basePrice: 35, hasCarb: false, canAddEgg: true },
+            { id: 's5', group: '單品', name: '滷肉飯', basePrice: 30, hasCarb: false, canAddEgg: true },
+            { id: 's6', group: '單品', name: '白飯', basePrice: 10, hasCarb: false, canAddEgg: false },
+            { id: 's7', group: '單品', name: '肉骨茶蛋', basePrice: 10, hasCarb: false, canAddEgg: false },
+        ];
+        const carbOptions = ['麵', '河粉', '麵線', '冬粉', '飯'];
+
+        // --- 全域狀態 ---
+        let currentOrders = [];
+        let db, auth, appId;
+        let currentUser = null;
+        let unsubscribeSnapshot = null;
+
+        // --- DOM 元素參照 ---
+        const form = document.getElementById('orderForm');
+        const menuItemSelect = document.getElementById('menuItem');
+        const carbSection = document.getElementById('carbSection');
+        const eggSection = document.getElementById('eggSection');
+        const addEggCheckbox = document.getElementById('addEgg');
+        const qtyInput = document.getElementById('quantity');
+        const totalPriceDisplay = document.getElementById('totalPriceDisplay');
+        const selectedCarbInput = document.getElementById('selectedCarb');
+        
+        // --- 初始化 UI ---
+        function initMenuUI() {
+            let currentGroup = '';
+            let optGroup = null;
+            
+            menuData.forEach(item => {
+                if (item.group !== currentGroup) {
+                    optGroup = document.createElement('optgroup');
+                    optGroup.label = `--- ${item.group} ---`;
+                    menuItemSelect.appendChild(optGroup);
+                    currentGroup = item.group;
+                }
+                const option = document.createElement('option');
+                option.value = item.id;
+                option.textContent = `${item.name} ($${item.basePrice})`;
+                optGroup.appendChild(option);
+            });
+
+            const carbContainer = carbSection.querySelector('.grid');
+            carbOptions.forEach(carb => {
+                const id = `carb_${carb}`;
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <label class="cursor-pointer brutal-btn block">
+                        <input type="radio" name="carbOption" value="${carb}" class="peer sr-only">
+                        <div class="text-center px-2 py-3 rounded-xl border-4 border-black bg-white text-black peer-checked:bg-[#ffde59] peer-checked:shadow-[inset_0_-4px_0_0_rgba(0,0,0,1)] peer-checked:translate-y-1 font-black transition-all">
+                            ${carb}
+                        </div>
+                    </label>
+                `;
+                carbContainer.appendChild(div);
+            });
+
+            document.querySelectorAll('input[name="carbOption"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    selectedCarbInput.value = e.target.value;
+                    selectedCarbInput.setCustomValidity(''); 
+                });
+            });
+        }
+
+        // --- 表單互動邏輯 ---
+        function calculateTotal() {
+            const selectedId = menuItemSelect.value;
+            if (!selectedId) return;
+
+            const item = menuData.find(i => i.id === selectedId);
+            const qty = parseInt(qtyInput.value) || 1;
+            let unitPrice = item.basePrice;
+
+            if (item.canAddEgg && addEggCheckbox.checked) {
+                unitPrice += 5;
+            }
+
+            totalPriceDisplay.textContent = `$${unitPrice * qty}`;
+            
+            if (item.hasCarb) {
+                carbSection.classList.remove('hidden');
+                selectedCarbInput.required = true;
+            } else {
+                carbSection.classList.add('hidden');
+                selectedCarbInput.required = false;
+                selectedCarbInput.value = ""; 
+                document.querySelectorAll('input[name="carbOption"]').forEach(r => r.checked = false);
+            }
+
+            if (item.canAddEgg) {
+                eggSection.classList.remove('hidden');
+            } else {
+                eggSection.classList.add('hidden');
+                addEggCheckbox.checked = false;
+            }
+        }
+
+        menuItemSelect.addEventListener('change', calculateTotal);
+        addEggCheckbox.addEventListener('change', calculateTotal);
+        qtyInput.addEventListener('input', calculateTotal);
+
+        // --- Firebase 整合邏輯 ---
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config !== 'undefined') {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        currentUser = user;
+                        if (user) {
+                            setupRealtimeListener();
+                        } else {
+                            if (unsubscribeSnapshot) unsubscribeSnapshot();
+                        }
+                    });
+                } else {
+                    showToast('環境變數缺失，無法連接資料庫', false);
+                }
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                showToast('資料庫連線失敗', false);
+            }
+        }
+
+        function setupRealtimeListener() {
+            if (!currentUser) return;
+            const ordersRef = collection(db, 'artifacts', appId, 'public', 'data', 'group_orders');
+            
+            unsubscribeSnapshot = onSnapshot(ordersRef, (snapshot) => {
+                currentOrders = [];
+                snapshot.forEach(docSnap => {
+                    currentOrders.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                
+                currentOrders.sort((a, b) => b.timestamp - a.timestamp);
+                renderOrdersTable();
+            }, (error) => {
+                console.error("即時監聽錯誤:", error);
+                showToast("讀取訂單失敗", false);
+            });
+        }
+
+        // --- 表單提交 ---
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return showToast("尚未登入，無法儲存", false);
+
+            const editId = document.getElementById('editOrderId').value;
+            const userName = document.getElementById('userName').value.trim();
+            const itemId = menuItemSelect.value;
+            const item = menuData.find(i => i.id === itemId);
+            const carb = item.hasCarb ? selectedCarbInput.value : '';
+            const qty = parseInt(qtyInput.value, 10);
+            const hasEgg = item.canAddEgg && addEggCheckbox.checked;
+
+            if (item.hasCarb && !carb) {
+                showToast("請選擇主食！", false);
+                return;
+            }
+
+            let unitPrice = item.basePrice + (hasEgg ? 5 : 0);
+            const subtotal = unitPrice * qty;
+
+            const orderData = {
+                userName,
+                itemId,
+                itemName: item.name,
+                itemGroup: item.group,
+                carb,
+                hasEgg,
+                unitPrice,
+                quantity: qty,
+                subtotal,
+                timestamp: Date.now()
+            };
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalBtnText = submitBtn.textContent;
+            submitBtn.textContent = '儲存中...';
+            submitBtn.disabled = true;
+
+            try {
+                if (editId) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'group_orders', editId);
+                    await updateDoc(docRef, orderData);
+                    showToast('訂單修改成功！', true);
+                    resetForm();
+                } else {
+                    const ordersRef = collection(db, 'artifacts', appId, 'public', 'data', 'group_orders');
+                    await addDoc(ordersRef, orderData);
+                    showToast('訂單新增成功！', true);
+                    resetForm();
+                }
+            } catch (error) {
+                console.error("儲存失敗:", error);
+                showToast('儲存失敗，請重試', false);
+            } finally {
+                submitBtn.textContent = originalBtnText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // --- 渲染表格 ---
+        function renderOrdersTable() {
+            const tbody = document.getElementById('ordersTableBody');
+            let totalSum = 0;
+            let totalQty = 0;
+
+            if (currentOrders.length === 0) {
+                tbody.innerHTML = `<tr class="empty-msg"><td colspan="6" class="p-8 text-center text-black font-bold border-none !justify-center !pl-0" data-label="">目前還沒有訂單喔，來點餐吧！</td></tr>`;
+            } else {
+                tbody.innerHTML = '';
+                currentOrders.forEach(order => {
+                    totalSum += order.subtotal;
+                    totalQty += order.quantity;
+
+                    let desc = `<span class="font-black text-black text-base md:text-lg block mb-1">${order.itemGroup} - ${order.itemName}</span>`;
+                    const tags = [];
+                    if (order.carb) tags.push(`<span class="inline-block bg-[#ffde59] text-black font-bold text-xs px-2 py-1 rounded border-2 border-black shadow-[1px_1px_0_0_rgba(0,0,0,1)]">${order.carb}</span>`);
+                    if (order.hasEgg) tags.push(`<span class="inline-block bg-[#ff914d] text-black font-bold text-xs px-2 py-1 rounded border-2 border-black shadow-[1px_1px_0_0_rgba(0,0,0,1)]">加蛋</span>`);
+                    if (tags.length > 0) desc += `<div class="mt-1 flex gap-2 justify-end md:justify-start">${tags.join('')}</div>`;
+
+                    const tr = document.createElement('tr');
+                    tr.className = "bg-white hover:bg-[#fff5eb] transition-colors";
+                    tr.innerHTML = `
+                        <td data-label="訂購人" class="p-3 md:p-4 align-middle md:border-r-4 md:border-black">
+                            <div class="font-black text-black text-lg">${escapeHtml(order.userName)}</div>
+                        </td>
+                        <td data-label="餐點內容" class="p-3 md:p-4 align-middle md:border-r-4 md:border-black">
+                            <div class="text-right md:text-left">${desc}</div>
+                        </td>
+                        <td data-label="單價" class="p-3 md:p-4 align-middle text-right md:text-center text-black font-bold text-lg md:border-r-4 md:border-black">$${order.unitPrice}</td>
+                        <td data-label="數量" class="p-3 md:p-4 align-middle text-right md:text-center text-black font-black text-xl md:border-r-4 md:border-black">${order.quantity}</td>
+                        <td data-label="小計" class="p-3 md:p-4 align-middle text-right text-black font-black text-xl md:border-r-4 md:border-black">$${order.subtotal}</td>
+                        <td data-label="操作" class="p-3 md:p-4 align-middle text-right md:text-center">
+                            <div class="flex flex-row justify-end md:justify-center gap-2">
+                                <button data-id="${order.id}" class="edit-btn brutal-btn flex-none bg-[#38bdf8] border-2 border-black text-black p-2 rounded-lg font-bold shadow-[2px_2px_0_0_rgba(0,0,0,1)] transition-all flex justify-center items-center" title="修改">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                </button>
+                                <button data-id="${order.id}" class="delete-btn brutal-btn flex-none bg-[#fb7185] border-2 border-black text-black p-2 rounded-lg font-bold shadow-[2px_2px_0_0_rgba(0,0,0,1)] transition-all flex justify-center items-center" title="刪除">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            document.getElementById('headerOrderCount').textContent = currentOrders.length;
+            document.getElementById('footerOrderCount').textContent = totalQty;
+            document.getElementById('grandTotalDisplay').textContent = `$${totalSum}`;
+        }
+
+        // --- 全域方法與事件綁定 ---
+        const toggleOrdersModal = (show) => {
+            const modal = document.getElementById('ordersModal');
+            const content = document.getElementById('ordersModalContent');
+            if (show) {
+                modal.classList.remove('hidden');
+                void content.offsetWidth;
+                content.classList.remove('modal-exit', 'modal-exit-active');
+                content.classList.add('modal-enter', 'modal-enter-active');
+            } else {
+                content.classList.remove('modal-enter', 'modal-enter-active');
+                content.classList.add('modal-exit', 'modal-exit-active');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            }
+        };
+
+        const editOrder = (id) => {
+            const order = currentOrders.find(o => o.id === id);
+            if (!order) return;
+
+            document.getElementById('editOrderId').value = id;
+            document.getElementById('userName').value = order.userName;
+            menuItemSelect.value = order.itemId;
+            qtyInput.value = order.quantity;
+            addEggCheckbox.checked = order.hasEgg || false;
+            
+            calculateTotal();
+
+            if (order.carb) {
+                selectedCarbInput.value = order.carb;
+                const radio = document.querySelector(`input[name="carbOption"][value="${order.carb}"]`);
+                if (radio) radio.checked = true;
+            }
+
+            document.getElementById('formTitle').textContent = '修改訂單';
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.textContent = '更新訂單';
+            submitBtn.classList.remove('bg-[#ff914d]');
+            submitBtn.classList.add('bg-[#38bdf8]');
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            document.getElementById('cancelEditBtn').classList.add('block');
+
+            toggleOrdersModal(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        const deleteOrder = async (id, btnElement) => {
+            if (!currentUser) return;
+            const originalHTML = btnElement.innerHTML;
+            btnElement.innerHTML = '...';
+            
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'group_orders', id));
+                showToast('已刪除該筆訂單', true);
+            } catch (error) {
+                console.error("刪除失敗", error);
+                showToast('刪除失敗', false);
+                btnElement.innerHTML = originalHTML;
+            }
+        };
+
+        const resetForm = () => {
+            form.reset();
+            document.getElementById('editOrderId').value = '';
+            selectedCarbInput.value = '';
+            document.getElementById('formTitle').textContent = '新增訂單';
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.textContent = '送出訂單';
+            submitBtn.classList.remove('bg-[#38bdf8]');
+            submitBtn.classList.add('bg-[#ff914d]');
+            
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            document.getElementById('cancelEditBtn').classList.remove('block');
+            
+            calculateTotal(); 
+        };
+
+        const exportCSV = () => {
+            if (currentOrders.length === 0) {
+                showToast('目前沒有訂單可匯出', false);
+                return;
+            }
+
+            let csv = '\uFEFF';
+            csv += '訂購時間,訂購人,餐點系列,餐點名稱,主食,加蛋,單價,數量,小計\n';
+
+            currentOrders.forEach(o => {
+                const dateStr = new Date(o.timestamp).toLocaleString();
+                const carb = o.carb || '';
+                const egg = o.hasEgg ? '是' : '否';
+                
+                const row = [
+                    `"${dateStr}"`, 
+                    `"${escapeHtml(o.userName)}"`, 
+                    `"${o.itemGroup}"`, 
+                    `"${o.itemName}"`, 
+                    `"${carb}"`, 
+                    `"${egg}"`, 
+                    o.unitPrice, 
+                    o.quantity, 
+                    o.subtotal
+                ].join(',');
+                
+                csv += row + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `李東記肉骨茶訂單_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('CSV 下載成功！', true);
+        };
+
+        // --- 綁定所有靜態按鈕事件 ---
+        document.getElementById('viewOrdersBtn').addEventListener('click', () => toggleOrdersModal(true));
+        document.getElementById('modalBackdrop').addEventListener('click', () => toggleOrdersModal(false));
+        document.getElementById('closeModalBtn').addEventListener('click', () => toggleOrdersModal(false));
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+        document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+        
+        // 綁定表格內動態按鈕事件 (Event Delegation)
+        document.getElementById('ordersTableBody').addEventListener('click', (e) => {
+            const editBtn = e.target.closest('.edit-btn');
+            const deleteBtn = e.target.closest('.delete-btn');
+            if (editBtn) {
+                editOrder(editBtn.dataset.id);
+            }
+            if (deleteBtn) {
+                deleteOrder(deleteBtn.dataset.id, deleteBtn);
+            }
+        });
+
+        // --- 工具：Toast 提示 ---
+        let toastTimeout;
+        const showToast = (message, isSuccess = true) => {
+            const container = document.getElementById('toastContainer');
+            const msgEl = document.getElementById('toastMessage');
+            const iconSuccess = document.getElementById('toastIconSuccess');
+            const iconError = document.getElementById('toastIconError');
+
+            msgEl.textContent = message;
+            if (isSuccess) {
+                iconSuccess.classList.remove('hidden');
+                iconError.classList.add('hidden');
+            } else {
+                iconSuccess.classList.add('hidden');
+                iconError.classList.remove('hidden');
+            }
+
+            container.classList.remove('hidden');
+            void container.offsetWidth; 
+            container.classList.remove('toast-exit', 'toast-exit-active');
+            container.classList.add('toast-enter', 'toast-enter-active');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                container.classList.remove('toast-enter', 'toast-enter-active');
+                container.classList.add('toast-exit', 'toast-exit-active');
+                setTimeout(() => container.classList.add('hidden'), 300);
+            }, 3000);
+        };
+
+        function escapeHtml(unsafe) {
+            return (unsafe || '').replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // --- 啟動 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initMenuUI();
+            initFirebase();
+        });
+
+    </script>
+</body>
+</html>
